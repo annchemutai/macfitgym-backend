@@ -18,16 +18,24 @@ class AuthController extends Controller
         $validated=$request->validate([
             'name'=>'required|string',
             'email'=>'required|email|unique:users,email',
-            'password'=>'required|string|min:3|max:15|confirmed',
+            'password'=>'required|string|min:3|max:15',
             'user_image'=>'nullable|string|max:255|mimes:jpeg,jpg,png',
             'role_id'=>'required|integer|exists:roles,id',
+            'phoneNumber'=>'nullable|string',
+            'gender'=>'nullable|string',
+            'dob'=>'nullable|string',
+            'gymLocation'=>'nullable|string',
         ]);
-
         $user = new User();
         $user->name = $validated['name'];
         $user->email = $validated['email'];
         $user->password = Hash::make($validated['password']);
         $user->role_id = $validated['role_id'];
+        $user->phoneNumber = $validated['phoneNumber'];
+        $user->gender = $validated['gender'];
+        $user->dob = $validated['dob'];
+        $user->gym_location = $validated['gymLocation'];
+        $user->is_active = true; //to delete later
 
         if($request->hasFile('user_image')){
             $filename = $request->file('user_image')->store('users', 'public');
@@ -35,24 +43,30 @@ class AuthController extends Controller
             $filename = null;
         }
         $user->user_image = $filename;
-
          try{
             $user->save();
 
-            $signedUrl = URL::temporarySignedRoute(
-            'verification.verify',
-            now()->addMinutes(60),
-            [
-                'id'=>$user->id,
-                'hash'=>sha1($user->email)
-            ]
-        );
+            // $signedUrl = URL::temporarySignedRoute(
+            //     'verification.verify',
+            //     now()->addMinutes(60),
+            //     [
+            //         'id'=>$user->id,
+            //         'hash'=>sha1($user->email)
+            //     ]
+            // );
 
-        $user->notify(new VerifyEmailNotification($signedUrl));
+            // $user->notify(new VerifyEmailNotification($signedUrl));
 
-        return response()->json([
-            'message'=>'Verification Email resent successfully.'
-        ], 200);
+            // return response()->json([
+            //     'message'=>'Verification Email resent successfully.'
+            // ], 200);
+
+            $token = $user->createToken('auth-token')->plainTextToken;
+            return response()->json([
+                'message' => 'Registration Successful!',
+                'user' => $user,
+                'token' => $token,
+            ], 201);
 
         }
         catch(\Exception $exception){
@@ -83,20 +97,27 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $otp = rand(100000, 999999);
-        $expiresAt = now()->addMinutes(5);
+        // $otp = rand(100000, 999999);
+        // $expiresAt = now()->addMinutes(5);
 
-        UserOtp::updateOrCreate([
-            'user_id'=>$user->id,
-            'otp'=>$otp,
-            'expires_at'=>$expiresAt
-        ]);
+        // UserOtp::updateOrCreate([
+        //     'user_id'=>$user->id,
+        //     'otp'=>$otp,
+        //     'expires_at'=>$expiresAt
+        // ]);
 
-        Mail::to($user->email)->send(new OtpMail($otp));
+        // Mail::to($user->email)->send(new OtpMail($otp));
         
+        // return response()->json([
+        //     'message'=>'OTP Sent to your email. Please verify to complete login',
+        // ], 201);
+
+        $token = $user->createToken('auth-token')->plainTextToken;
         return response()->json([
-            'message'=>'OTP Sent to your email. Please verify to complete login',
-        ], 201);
+                'message' => 'Registration Successful!',
+                'user' => $user,
+                'token' => $token,
+            ], 201);
 
 
     }

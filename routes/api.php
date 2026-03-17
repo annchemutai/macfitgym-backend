@@ -10,8 +10,10 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserOtpController;
 use App\Http\Controllers\VerifyEmailController;
+use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
 
 //public routes
 Route::get('/getRoles', [RoleController::class, 'readAllRoles']);
@@ -72,5 +74,10 @@ Route::middleware('auth:sanctum')->group(function () {
     
     Route::get('/userCharges', [SubscriptionController::class, 'getUserCharges']);
 
-    
+    Route::get('/getRole/{id}', [RoleController::class, 'readRole']);
+    Route::post('/saveRole', [RoleController::class, 'createRole']);
+    Route::post('/updateRole/{id}', [RoleController::class, 'updateRole']);
+    Route::delete('/deleteRole/{id}', [RoleController::class, 'deleteRole']);
+
+    Route::resource('users', UserController::class);
 });
